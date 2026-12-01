@@ -947,7 +947,7 @@ function fillAvatar(el, name, photo) {
   }
 }
 /* ---------- حالة الاتصال (النقطة الخضراء) ---------- */
-const PRES_BEAT = 40000, PRES_FRESH = 110000;
+const PRES_BEAT = 90000, PRES_FRESH = 240000;
 const presence = new Map(), presDots = new Map(), presUnsubs = new Map(), presFns = new Map();
 const isOnline = (uid) => {
   const p = presence.get(uid);
@@ -1801,7 +1801,7 @@ async function loadChatDoc(uid) {
 /* البحث: يلزم الاسم الأول والثاني (حرفان على الأقل لكل منهما) */
 async function findUsers(f, l) {
   const key = f + ' ' + l;   // الاسم الأول كاملاً ثم بداية الاسم الثاني
-  const snap = await getDocs(query(collection(db, 'users'), where('searchKey', '>=', key), where('searchKey', '<', key + '\uf8ff'), limit(60)));
+  const snap = await getDocs(query(collection(db, 'users'), where('searchKey', '>=', key), where('searchKey', '<', key + '\uf8ff'), limit(25)));
   return snap.docs.filter(d => {
     const u = d.data();
     return d.id !== me.uid && !u.deleted && u.name && !isBlocked(d.id)
@@ -5819,7 +5819,7 @@ function startNtf() {
   const uid = me.uid;
   if (getStored(ntfKey()) === null) setStored(ntfKey(), String(Date.now()));
   const fire = () => ntfSubs.forEach(f => { try { f(); } catch (_) {} });
-  ntfPostsUnsub = onSnapshot(query(collection(db, 'users', uid, 'posts'), orderBy('time', 'desc'), limit(20)), snap => {
+  ntfPostsUnsub = onSnapshot(query(collection(db, 'users', uid, 'posts'), orderBy('time', 'desc'), limit(10)), snap => {
     const ids = new Set();
     snap.docs.forEach(d => {
       ids.add(d.id);
@@ -5827,7 +5827,7 @@ function startNtf() {
       e.text = (d.data().text || '');
       ntfCache.set(d.id, e);
       if (ntfUnsubs.has(d.id)) return;
-      ntfUnsubs.set(d.id, onSnapshot(collection(db, 'users', uid, 'cm', d.id, 'items'), s => {
+      ntfUnsubs.set(d.id, onSnapshot(query(collection(db, 'users', uid, 'cm', d.id, 'items'), orderBy('time', 'desc'), limit(50)), s => {
         const items = s.docs.map(x => { const c = x.data({ serverTimestamps: 'estimate' }); return { id: x.id, authorId: c.authorId, name: c.name || '', text: c.text || '', t: ms(c.time) }; });
         const fresh = e.loaded ? items.filter(c => !e.known.has(c.id) && me && c.authorId !== me.uid) : [];
         e.items = items; items.forEach(c => e.known.add(c.id)); e.loaded = true;
